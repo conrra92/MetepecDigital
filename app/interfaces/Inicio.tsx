@@ -290,6 +290,7 @@ export default function Inicio() {
       return;
     }
 
+    setOwnerEditMessage("Leyendo imagen...");
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== "string") {
@@ -314,7 +315,7 @@ export default function Inicio() {
       });
       setOwnerPhotoDescription("");
       input.value = "";
-      setOwnerEditMessage("");
+      setOwnerEditMessage("Imagen agregada. Presiona Guardar cambios para subirla.");
     };
     reader.onerror = () => {
       setOwnerEditMessage("No se pudo leer la imagen. Inténtalo de nuevo.");
@@ -584,7 +585,7 @@ export default function Inicio() {
                           }}
                         >
                           <div style={{ position: "relative", width: "100%", height: "180px", borderRadius: "10px", overflow: "hidden" }}>
-                            <Image src={photo.src} alt={photo.description || `Foto ${index + 1}`} fill sizes="500px" />
+                            <Image src={photo.src} alt={photo.description || `Foto ${index + 1}`} fill sizes="500px" unoptimized />
                           </div>
                           <label style={{ display: "block", marginTop: "0.7rem", color: "#334155", fontSize: "0.8rem", fontWeight: 600 }}>
                             Descripción de la foto
@@ -613,7 +614,7 @@ export default function Inicio() {
                 </div>
               </div>
 
-              {ownerEditMessage ? <p className="admin-status">{ownerEditMessage}</p> : null}
+              {ownerEditMessage ? <p className="admin-status" role="status">{ownerEditMessage}</p> : null}
 
               <button type="submit" className="admin-submit">
                 Guardar cambios
