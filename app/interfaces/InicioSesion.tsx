@@ -66,6 +66,25 @@ export default function InicioSesion() {
         error &&
         typeof error === "object" &&
         "code" in error &&
+        typeof error.code === "string"
+      ) {
+        if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password" || error.code === "auth/user-not-found") {
+          window.alert("Correo o contraseña incorrectos.");
+          return;
+        }
+        if (error.code === "auth/invalid-email") {
+          window.alert("Ingresa un correo electrónico válido.");
+          return;
+        }
+        if (error.code === "auth/too-many-requests") {
+          window.alert("Demasiados intentos. Espera unos minutos antes de volver a intentar.");
+          return;
+        }
+      }
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
         error.code === "auth/user-disabled"
       ) {
         window.alert("Tu solicitud para ser guía sigue pendiente de aprobación. Te avisaremos por correo cuando administración tome una decisión.");

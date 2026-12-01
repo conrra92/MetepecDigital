@@ -216,10 +216,10 @@ export default function Inicio() {
       requesterEmail: managedDestination.requesterEmail ?? sessionEmail,
       shortDescription: ownerEditForm.shortDescription.trim() || managedDestination.shortDescription,
       description: nextDescription.length > 0 ? nextDescription : managedDestination.description,
-      photos: ownerEditForm.photos.length > 0 ? ownerEditForm.photos.map((photo) => photo.src) : managedDestination.photos,
+      photos: ownerEditForm.photos.map((photo) => photo.src),
       photoDescriptions: Object.keys(photoDescriptions).length > 0
         ? photoDescriptions
-        : managedDestination.photoDescriptions,
+        : {},
       entryFee: ownerEditForm.entryFee.trim() || managedDestination.entryFee,
     };
 
@@ -322,6 +322,14 @@ export default function Inicio() {
       input.value = "";
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleOwnerPhotoRemove = (indexToRemove: number) => {
+    setOwnerEditForm((current) => ({
+      ...current,
+      photos: current.photos.filter((_, index) => index !== indexToRemove),
+    }));
+    setOwnerEditMessage("Foto y descripción eliminadas. Presiona Guardar cambios para aplicar.");
   };
 
   useEffect(() => {
@@ -605,6 +613,14 @@ export default function Inicio() {
                               style={{ marginTop: "0.35rem" }}
                             />
                           </label>
+                          <button
+                            type="button"
+                            className="admin-submit"
+                            onClick={() => handleOwnerPhotoRemove(index)}
+                            style={{ marginTop: "0.7rem", width: "100%" }}
+                          >
+                            Quitar foto
+                          </button>
                         </div>
                       ))}
                     </div>

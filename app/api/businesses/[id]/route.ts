@@ -127,7 +127,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       !entryFee ||
       entryFee.length > 120 ||
       !Array.isArray(photos) ||
-      photos.length === 0 ||
       photos.length > 10 ||
       photos.some((photo) => !isValidDestinationPhoto(photo) || photo.length > MAX_PHOTO_DATA_LENGTH) ||
       photos.reduce<number>(
