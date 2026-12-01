@@ -83,6 +83,43 @@ export function sortDestinationsByAverageRating(destinations: DestinationItem[])
 }
 
 export const BUSINESS_DESTINATIONS_STORAGE_KEY = "metepec-business-destinations";
+export const HIDDEN_DEFAULT_DESTINATIONS_STORAGE_KEY = "metepec-hidden-default-destinations";
+
+export function readHiddenDefaultDestinations() {
+  if (typeof window === "undefined") {
+    return [] as string[];
+  }
+
+  try {
+    const parsed = JSON.parse(
+      window.localStorage.getItem(HIDDEN_DEFAULT_DESTINATIONS_STORAGE_KEY) ?? "[]",
+    ) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((slug): slug is string => typeof slug === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function hideDefaultDestination(slug: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const hidden = new Set(readHiddenDefaultDestinations());
+  hidden.add(slug);
+  window.localStorage.setItem(
+    HIDDEN_DEFAULT_DESTINATIONS_STORAGE_KEY,
+    JSON.stringify(Array.from(hidden)),
+  );
+  window.dispatchEvent(new Event("storage"));
+}
+
+export function filterHiddenDestinations(destinations: DestinationItem[]) {
+  const hiddenSlugs = new Set(readHiddenDefaultDestinations());
+  return destinations.filter((destination) => !hiddenSlugs.has(destination.slug));
+}
 
 export async function fetchPublishedBusinessDestinations() {
   const response = await fetch("/api/businesses", { cache: "no-store" });

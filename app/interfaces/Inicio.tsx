@@ -12,6 +12,7 @@ import {
 import {
   defaultBusinessDestinations,
   fetchPublishedBusinessDestinations,
+  filterHiddenDestinations,
   mergeDestinations,
   readStoredBusinessDestinations,
   sortDestinationsByAverageRating,
@@ -129,15 +130,19 @@ export default function Inicio() {
       const localDestinations = readStoredBusinessDestinations();
       setIsDestinationLoading(true);
       setDestinations(
-        mergeDestinations(defaultBusinessDestinations, localDestinations),
+        filterHiddenDestinations(
+          mergeDestinations(defaultBusinessDestinations, localDestinations),
+        ),
       );
 
       fetchPublishedBusinessDestinations()
         .then((publishedDestinations) => {
           setDestinations(
-            mergeDestinations(
-              mergeDestinations(defaultBusinessDestinations, publishedDestinations),
-              localDestinations,
+            filterHiddenDestinations(
+              mergeDestinations(
+                mergeDestinations(defaultBusinessDestinations, publishedDestinations),
+                localDestinations,
+              ),
             ),
           );
           setDestinationLoadError("");

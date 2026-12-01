@@ -6,12 +6,15 @@ import MapaClient from "./MapaClient";
 import {
   defaultBusinessDestinations,
   fetchPublishedBusinessDestinations,
+  filterHiddenDestinations,
   mergeDestinations,
   readStoredBusinessDestinations,
 } from "./destinosData";
 
 const getDestinations = () =>
-  mergeDestinations(defaultBusinessDestinations, readStoredBusinessDestinations());
+  filterHiddenDestinations(
+    mergeDestinations(defaultBusinessDestinations, readStoredBusinessDestinations()),
+  );
 
 const categoryOrder = ["turistico", "historico", "artesanias", "gastronomia"] as const;
 
@@ -43,29 +46,39 @@ export default function MapaInteractivo() {
 
   useEffect(() => {
     let active = true;
-    fetchPublishedBusinessDestinations()
-      .then((published) => {
-        if (active) {
-          setDestinations(
-            mergeDestinations(
-              mergeDestinations(defaultBusinessDestinations, published),
-              readStoredBusinessDestinations(),
-            ),
-          );
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setDestinationLoadError(
-            cause instanceof Error
-              ? cause.message
-              : "No se pudieron cargar los negocios aprobados.",
-          );
-        }
-      });
+    const syncDestinations = () => {
+      fetchPublishedBusinessDestinations()
+        .then((published) => {
+          if (active) {
+            setDestinations(
+              filterHiddenDestinations(
+                mergeDestinations(
+                  mergeDestinations(defaultBusinessDestinations, published),
+                  readStoredBusinessDestinations(),
+                ),
+              ),
+            );
+          }
+        })
+        .catch((cause: unknown) => {
+          if (active) {
+            setDestinationLoadError(
+              cause instanceof Error
+                ? cause.message
+                : "No se pudieron cargar los negocios aprobados.",
+            );
+          }
+        });
+    };
+
+    syncDestinations();
+    window.addEventListener("storage", syncDestinations);
+    window.addEventListener("focus", syncDestinations);
 
     return () => {
       active = false;
+      window.removeEventListener("storage", syncDestinations);
+      window.removeEventListener("focus", syncDestinations);
     };
   }, []);
 

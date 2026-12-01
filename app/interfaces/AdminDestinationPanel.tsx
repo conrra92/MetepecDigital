@@ -10,7 +10,9 @@ import {
 import {
   defaultBusinessDestinations,
   fetchPublishedBusinessDestinations,
+  hideDefaultDestination,
   mergeDestinations,
+  readHiddenDefaultDestinations,
   readStoredBusinessDestinations,
   removeStoredBusinessDestination,
   sortDestinationsByAverageRating,
@@ -38,8 +40,10 @@ function readSessionEmail() {
 }
 
 function readDestinationCatalog() {
+  const hiddenSlugs = new Set(readHiddenDefaultDestinations());
   return sortDestinationsByAverageRating(
-    mergeDestinations(defaultBusinessDestinations, readStoredBusinessDestinations()),
+    mergeDestinations(defaultBusinessDestinations, readStoredBusinessDestinations())
+      .filter((destination) => !hiddenSlugs.has(destination.slug)),
   );
 }
 
@@ -58,6 +62,8 @@ export default function AdminDestinationPanel() {
   const [activeMigrationSlug, setActiveMigrationSlug] = useState<string | null>(null);
   const [isSavingDestination, setIsSavingDestination] = useState(false);
   const [activeAssignmentId, setActiveAssignmentId] = useState<string | null>(null);
+  const [activeDeleteId, setActiveDeleteId] = useState<string | null>(null);
+  const [deleteMessage, setDeleteMessage] = useState("");
   const [form, setForm] = useState<DestinationFormState>({
     name: "",
     location: "",
@@ -203,6 +209,85 @@ export default function AdminDestinationPanel() {
     }
   };
 
+  const handleDeleteDestination = async (destination: DestinationItem) => {
+    const confirmed = window.confirm(
+      `¿Eliminar definitivamente "${destination.title}"? Esta acción no se puede deshacer.`,
+    );
+    if (!confirmed) return;
+
+    setActiveDeleteId(destination.id);
+    setDeleteMessage("");
+    try {
+      const response = await fetchWithFirebaseAuth(`/api/businesses/${destination.id}`, {
+        method: "DELETE",
+      });
+      const result = (await response.json()) as { message?: string; error?: string };
+      if (!response.ok) {
+        throw new Error(result.error || "No se pudo eliminar el destino.");
+      }
+
+      removeStoredBusinessDestination(destination.slug);
+      setApprovedDestinations((current) =>
+        current.filter((item) => item.id !== destination.id),
+      );
+      setDestinations((current) =>
+        current.filter((item) => item.id !== destination.id && item.slug !== destination.slug),
+      );
+      setDeleteMessage(result.message ?? `"${destination.title}" fue eliminado.`);
+    } catch (cause) {
+      setDeleteMessage(
+        cause instanceof Error ? cause.message : "No se pudo eliminar el destino.",
+      );
+    } finally {
+      setActiveDeleteId(null);
+    }
+  };
+
+  const handleDeleteLegacyDestination = (destination: DestinationItem) => {
+    const confirmed = window.confirm(
+      `¿Eliminar "${destination.title}" de este navegador?`,
+    );
+    if (!confirmed) return;
+
+    removeStoredBusinessDestination(destination.slug);
+    setLegacyDestinations((current) =>
+      current.filter((item) => item.slug !== destination.slug),
+    );
+    setDestinations((current) =>
+      current.filter((item) => item.slug !== destination.slug),
+    );
+    setDeleteMessage(`"${destination.title}" fue eliminado.`);
+  };
+
+  const handleDeleteRegisteredDestination = (destination: DestinationItem) => {
+    const approvedDestination = approvedDestinations.find(
+      (item) => item.id === destination.id || item.slug === destination.slug,
+    );
+    if (approvedDestination) {
+      void handleDeleteDestination(approvedDestination);
+      return;
+    }
+
+    const legacyDestination = legacyDestinations.find(
+      (item) => item.slug === destination.slug,
+    );
+    if (legacyDestination) {
+      handleDeleteLegacyDestination(legacyDestination);
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `¿Eliminar "${destination.title}" del catálogo registrado?`,
+    );
+    if (!confirmed) return;
+
+    hideDefaultDestination(destination.slug);
+    setDestinations((current) =>
+      current.filter((item) => item.slug !== destination.slug),
+    );
+    setDeleteMessage(`"${destination.title}" fue eliminado.`);
+  };
+
   const handleMigrateDestination = async (destination: DestinationItem) => {
     const ownerEmail = (
       migrationEmails[destination.slug] ??
@@ -334,11 +419,20 @@ export default function AdminDestinationPanel() {
             </form>
             <div className="admin-list">
               <h3>Destinos registrados</h3>
-              {destinations.slice(0, 5).map((destination) => (
+              {destinations.map((destination) => (
                 <article key={destination.id} className="admin-list-item">
                   <strong>{destination.title}</strong>
                   <span>{destination.address}</span>
                   <small>{destination.tags.join(" · ") || "Sin categorías"}</small>
+                  <button
+                    type="button"
+                    className="admin-submit"
+                    disabled={activeDeleteId === destination.id}
+                    onClick={() => handleDeleteRegisteredDestination(destination)}
+                    style={{ background: "#b91c1c" }}
+                  >
+                    {activeDeleteId === destination.id ? "Eliminando..." : "Eliminar destino"}
+                  </button>
                 </article>
               ))}
             </div>
@@ -373,6 +467,14 @@ export default function AdminDestinationPanel() {
                       onClick={() => handleMigrateDestination(destination)}
                     >
                       {activeMigrationSlug === destination.slug ? "Transfiriendo..." : "Transferir a Firebase"}
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-submit"
+                      onClick={() => handleDeleteLegacyDestination(destination)}
+                      style={{ background: "#b91c1c" }}
+                    >
+                      Eliminar destino
                     </button>
                   </article>
                 ))}
@@ -418,9 +520,19 @@ export default function AdminDestinationPanel() {
                   >
                     {activeAssignmentId === destination.id ? "Asignando..." : "Asignar cuenta"}
                   </button>
+                  <button
+                    type="button"
+                    className="admin-submit"
+                    disabled={activeDeleteId === destination.id}
+                    onClick={() => handleDeleteDestination(destination)}
+                    style={{ background: "#b91c1c" }}
+                  >
+                    {activeDeleteId === destination.id ? "Eliminando..." : "Eliminar destino"}
+                  </button>
                 </article>
               ))}
               {assignmentMessage ? <p className="admin-status" role="status">{assignmentMessage}</p> : null}
+              {deleteMessage ? <p className="admin-status" role="status">{deleteMessage}</p> : null}
             </div>
           </article>
         </section>

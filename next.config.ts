@@ -2,7 +2,15 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["firebase-admin"],
-  // conserva el resto de tu configuración aquí
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/db6y1vlol/image/upload/**",
+      },
+    ],
+  },
 };
 
 export default nextConfig;

@@ -7,6 +7,7 @@ import AppHeader from "./AppHeader";
 import {
   defaultBusinessDestinations,
   fetchPublishedBusinessDestinations,
+  filterHiddenDestinations,
   getDestinationAverageRating,
   mergeDestinations,
   readStoredBusinessDestinations,
@@ -22,15 +23,19 @@ export default function DestinosLista() {
     const syncDestinations = () => {
       const storedDestinations = readStoredBusinessDestinations();
       setDestinations(
-        mergeDestinations(defaultBusinessDestinations, storedDestinations),
+        filterHiddenDestinations(
+          mergeDestinations(defaultBusinessDestinations, storedDestinations),
+        ),
       );
 
       fetchPublishedBusinessDestinations()
         .then((publishedDestinations) => {
           setDestinations(
-            mergeDestinations(
-              mergeDestinations(defaultBusinessDestinations, publishedDestinations),
-              storedDestinations,
+            filterHiddenDestinations(
+              mergeDestinations(
+                mergeDestinations(defaultBusinessDestinations, publishedDestinations),
+                storedDestinations,
+              ),
             ),
           );
           setLoadError("");

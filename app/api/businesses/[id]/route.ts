@@ -179,3 +179,25 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return getRequestErrorResponse(error);
   }
 }
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  try {
+    const user = await getVerifiedUser(request);
+    requireAdmin(user);
+
+    const { id } = await context.params;
+    const destinationRef = getFirebaseAdminFirestore()
+      .collection(APPROVED_BUSINESSES_COLLECTION)
+      .doc(id);
+    const destination = await destinationRef.get();
+
+    if (!destination.exists) {
+      return Response.json({ error: "No se encontró el destino." }, { status: 404 });
+    }
+
+    await destinationRef.delete();
+    return Response.json({ message: "Destino eliminado." });
+  } catch (error) {
+    return getRequestErrorResponse(error);
+  }
+}

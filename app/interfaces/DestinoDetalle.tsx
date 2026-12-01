@@ -9,6 +9,7 @@ import { isGmailEmail } from "./adminData";
 import {
   defaultBusinessDestinations,
   fetchPublishedBusinessDestinations,
+  filterHiddenDestinations,
   getDestinationAverageRating,
   mergeDestinations,
   readStoredBusinessDestinations,
@@ -130,15 +131,19 @@ export default function DestinoDetalle({ slug }: DestinoDetalleProps) {
     const syncDestinations = () => {
       const storedDestinations = readStoredBusinessDestinations();
       setDestinations(
-        mergeDestinations(defaultBusinessDestinations, storedDestinations),
+        filterHiddenDestinations(
+          mergeDestinations(defaultBusinessDestinations, storedDestinations),
+        ),
       );
 
       fetchPublishedBusinessDestinations()
         .then((publishedDestinations) => {
           setDestinations(
-            mergeDestinations(
-              mergeDestinations(defaultBusinessDestinations, publishedDestinations),
-              storedDestinations,
+            filterHiddenDestinations(
+              mergeDestinations(
+                mergeDestinations(defaultBusinessDestinations, publishedDestinations),
+                storedDestinations,
+              ),
             ),
           );
           setDestinationLoadError("");
