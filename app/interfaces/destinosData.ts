@@ -44,6 +44,41 @@ export type DestinationItem = {
   };
 };
 
+export function normalizeDestinationCategory(value: string) {
+  const normalized = value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+
+  if (["artesania", "artesanias"].includes(normalized)) return "artesanias";
+  if (["cultura", "culturas"].includes(normalized)) return "cultura";
+  if (["historia", "historico", "historica", "historicos", "historicas"].includes(normalized)) {
+    return "historia";
+  }
+  if (["gastronomia", "gastronomico", "gastronomica", "gastronomicos", "gastronomicas"].includes(normalized)) {
+    return "gastronomia";
+  }
+  return normalized;
+}
+
+export function matchesDestinationCategories(
+  destination: DestinationItem,
+  selectedCategories: string[],
+) {
+  if (selectedCategories.length === 0) {
+    return true;
+  }
+
+  const destinationCategories = [
+    ...(destination.category ? [destination.category] : []),
+    ...destination.tags,
+  ].map(normalizeDestinationCategory);
+  return selectedCategories
+    .map(normalizeDestinationCategory)
+    .some((category) => destinationCategories.includes(category));
+}
+
 export function getDestinationByOwnerEmail(email: string, destinations: DestinationItem[]) {
   const normalizedEmail = email.trim().toLowerCase();
 

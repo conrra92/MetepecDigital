@@ -7,7 +7,7 @@ export const destinationCategories = [
   { label: "Artesanias", value: "artesanias" },
   { label: "Cultura", value: "cultura" },
   { label: "Historia", value: "historia" },
-  { label: "Precio", value: "precio" },
+  { label: "Gastronomía", value: "gastronomia" },
 ];
 
 export type AdminDestinationInput = {

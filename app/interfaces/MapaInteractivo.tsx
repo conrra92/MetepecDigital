@@ -7,6 +7,7 @@ import {
   defaultBusinessDestinations,
   fetchPublishedBusinessDestinations,
   filterHiddenDestinations,
+  matchesDestinationCategories,
   mergeDestinations,
   readStoredBusinessDestinations,
 } from "./destinosData";
@@ -16,13 +17,13 @@ const getDestinations = () =>
     mergeDestinations(defaultBusinessDestinations, readStoredBusinessDestinations()),
   );
 
-const categoryOrder = ["turistico", "historico", "artesanias", "gastronomia"] as const;
+const categoryOrder = ["artesanias", "cultura", "historia", "gastronomia"] as const;
 
 const categoryMeta = {
-  turistico: { label: "Turisticos", icon: "📍" },
-  historico: { label: "Historicos", icon: "🏛️" },
-  artesanias: { label: "Artesanias", icon: "🧵" },
-  gastronomia: { label: "Gastronomia", icon: "🍽️" },
+  artesanias: { label: "Artesanías", icon: "🧵" },
+  cultura: { label: "Cultura", icon: "🎭" },
+  historia: { label: "Historia", icon: "🏛️" },
+  gastronomia: { label: "Gastronomía", icon: "🍽️" },
 } as const;
 
 const categoryStyles: Record<string, { color: string; icon: string }> = {
@@ -38,10 +39,10 @@ export default function MapaInteractivo() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(destinations[0]?.id ?? null);
   const [activeCategories, setActiveCategories] = useState<Record<string, boolean>>({
-    turistico: true,
-    historico: true,
-    artesanias: true,
-    gastronomia: true,
+    artesanias: false,
+    cultura: false,
+    historia: false,
+    gastronomia: false,
   });
 
   useEffect(() => {
@@ -84,10 +85,12 @@ export default function MapaInteractivo() {
 
   const filteredDestinations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
+    const selectedCategories = Object.entries(activeCategories)
+      .filter(([, isActive]) => isActive)
+      .map(([category]) => category);
 
     return destinations.filter((destination) => {
-      const categoryKey = destination.category ?? "turistico";
-      const matchesCategory = activeCategories[categoryKey] ?? true;
+      const matchesCategory = matchesDestinationCategories(destination, selectedCategories);
       const haystack = [
         destination.title,
         destination.neighborhood,

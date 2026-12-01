@@ -18,6 +18,7 @@ import {
   sortDestinationsByAverageRating,
   getDestinationAverageRating,
   getDestinationByOwnerEmail,
+  matchesDestinationCategories,
   type DestinationItem,
   upsertStoredBusinessDestination,
 } from "./destinosData";
@@ -25,10 +26,10 @@ import { fetchWithFirebaseAuth } from "../../lib/firebaseClient";
 import { isMetepecEmail } from "../../lib/businessApplications";
 
 const categories = [
-  { label: "Turisticos", value: "turistico", icon: "📍" },
-  { label: "Historicos", value: "historico", icon: "🏛️" },
-  { label: "Artesanias", value: "artesanias", icon: "🧵" },
-  { label: "Gastronomia", value: "gastronomia", icon: "🍽️" },
+  { label: "Artesanías", value: "artesanias", icon: "🧵" },
+  { label: "Cultura", value: "cultura", icon: "🎭" },
+  { label: "Historia", value: "historia", icon: "🏛️" },
+  { label: "Gastronomía", value: "gastronomia", icon: "🍽️" },
 ];
 
 const reviews = [
@@ -84,10 +85,10 @@ export default function Inicio() {
   const [ownerEditMessage, setOwnerEditMessage] = useState("");
   const lastSyncedOwnerDestinationRef = useRef<string | null>(null);
   const [activeHomeCategories, setActiveHomeCategories] = useState<Record<string, boolean>>({
-    turistico: true,
-    historico: true,
-    artesanias: true,
-    gastronomia: true,
+    artesanias: false,
+    cultura: false,
+    historia: false,
+    gastronomia: false,
   });
 
   useEffect(() => {
@@ -377,12 +378,14 @@ export default function Inicio() {
   );
 
   const topDestinations = useMemo(() => {
+    const selectedCategories = Object.entries(activeHomeCategories)
+      .filter(([, isActive]) => isActive)
+      .map(([category]) => category);
     const filtered = destinations.filter((destination) => {
-      const categoryKey = destination.category ?? "turistico";
-      return activeHomeCategories[categoryKey] ?? true;
+      return matchesDestinationCategories(destination, selectedCategories);
     });
 
-    return sortDestinationsByAverageRating(filtered).slice(0, 3);
+    return sortDestinationsByAverageRating(filtered);
   }, [activeHomeCategories, destinations]);
 
   const toggleHomeCategory = (category: string) => {
@@ -720,9 +723,9 @@ export default function Inicio() {
 
           <div className="section-title-row">
             <div>
-              <h2>Destinos mejor calificados</h2>
+              <h2>Destinos de Metepec</h2>
               <p>
-                Los tres destinos con mejor promedio de calificacion entre los usuarios.
+                Explora los destinos disponibles o filtra por categoria.
               </p>
             </div>
             <Link href="/destinos">Ver todos</Link>
