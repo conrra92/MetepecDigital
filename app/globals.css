@@ -691,19 +691,23 @@ button {
 }
 
 .leaflet-popup-content {
-  margin: 10px 12px;
+  margin: 14px 16px;
 }
 
 .leaflet-popup-content strong {
   display: block;
   color: #1d120f;
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .leaflet-popup-content span {
   display: block;
   margin: 4px 0 8px;
   color: #5f5049;
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .leaflet-popup-content a {

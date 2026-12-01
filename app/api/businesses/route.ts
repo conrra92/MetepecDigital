@@ -10,10 +10,34 @@ import {
 } from "../../../lib/requestAuth";
 import { isMetepecEmail } from "../../../lib/businessApplications";
 import { isCloudinaryImageUrl, uploadDataUrlToCloudinary } from "../../../lib/cloudinary";
+import { isInsideMetepec } from "../../../lib/metepecBoundary";
 
 export const runtime = "nodejs";
 const MAX_PHOTO_SIZE_BYTES = 650 * 1024;
 const MAX_PHOTO_DATA_LENGTH = 900_000;
+
+type MapLocation = {
+  latitude: number;
+  longitude: number;
+};
+
+function parseMapLocation(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const location = value as Record<string, unknown>;
+  if (
+    typeof location.latitude !== "number" ||
+    typeof location.longitude !== "number" ||
+    !Number.isFinite(location.latitude) ||
+    !Number.isFinite(location.longitude)
+  ) {
+    return null;
+  }
+
+  return { latitude: location.latitude, longitude: location.longitude } satisfies MapLocation;
+}
 
 function isValidDestinationPhoto(photo: unknown): photo is string {
   if (typeof photo !== "string") {
@@ -81,6 +105,8 @@ export async function POST(request: NextRequest) {
     const addressValue = body.location ?? legacy.address;
     const ownerEmailValue = body.ownerEmail ?? legacy.ownerEmail ?? legacy.requesterEmail;
     const tagsValue = body.categories ?? legacy.tags;
+    const mapLocationValue = body.coordinates ?? legacy.location;
+    const mapLocation = parseMapLocation(mapLocationValue);
     const title = typeof titleValue === "string" ? titleValue.trim() : "";
     const address = typeof addressValue === "string" ? addressValue.trim() : "";
     const ownerEmail = typeof ownerEmailValue === "string" ? ownerEmailValue.trim().toLowerCase() : "";
@@ -118,6 +144,10 @@ export async function POST(request: NextRequest) {
       !address ||
       address.length > 300 ||
       !isMetepecEmail(ownerEmail) ||
+      (typeof body.name === "string" &&
+        (!mapLocation || !isInsideMetepec(mapLocation.latitude, mapLocation.longitude))) ||
+      (mapLocationValue !== undefined &&
+        (!mapLocation || !isInsideMetepec(mapLocation.latitude, mapLocation.longitude))) ||
       (Array.isArray(tagsValue) && tagsValue.some((tag) => typeof tag !== "string"))
     ) {
       return Response.json(
@@ -205,6 +235,16 @@ export async function POST(request: NextRequest) {
       ownerType: "negocio",
       ownerEmail,
       category: "turistico",
+      ...(mapLocation ? { location: mapLocation } : {}),
+      ...(legacy.coordinates &&
+      typeof legacy.coordinates === "object" &&
+      !Array.isArray(legacy.coordinates) &&
+      "x" in legacy.coordinates &&
+      "y" in legacy.coordinates &&
+      typeof legacy.coordinates.x === "number" &&
+      typeof legacy.coordinates.y === "number"
+        ? { coordinates: { x: legacy.coordinates.x, y: legacy.coordinates.y } }
+        : {}),
       publishedAt: new Date().toISOString(),
     };
 

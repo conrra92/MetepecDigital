@@ -1,5 +1,6 @@
 export const BUSINESS_APPLICATIONS_COLLECTION = "businessApplications";
 export const APPROVED_BUSINESSES_COLLECTION = "approvedBusinesses";
+export const DESTINATION_LOCATIONS_COLLECTION = "destinationLocations";
 export const ADMIN_EMAIL = "admin@admin.com";
 export const ADMIN_EMAIL_DOMAIN = "@admin.com";
 export const METEPEC_EMAIL_DOMAIN = "@metepec.mx";

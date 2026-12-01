@@ -25,15 +25,31 @@ type MapLeafletProps = {
   }>;
 };
 
-const destinationCoordinates = (destination: MapLeafletProps["destinations"][number]) => {
-  if (destination.location) {
-    return [destination.location.latitude, destination.location.longitude] as [number, number];
+const destinationCoordinates = (
+  destination: MapLeafletProps["destinations"][number],
+): [number, number] | null => {
+  if (
+    destination.location &&
+    Number.isFinite(destination.location.latitude) &&
+    Number.isFinite(destination.location.longitude)
+  ) {
+    return [destination.location.latitude, destination.location.longitude];
   }
 
-  const x = destination.coordinates?.x ?? 50;
-  const y = destination.coordinates?.y ?? 50;
+  if (destination.coordinates) {
+    const { x, y } = destination.coordinates;
+    if (
+      typeof x !== "number" ||
+      typeof y !== "number" ||
+      !Number.isFinite(x) ||
+      !Number.isFinite(y)
+    ) {
+      return null;
+    }
+    return [19.214 + (y / 100) * 0.128, -99.645 + (x / 100) * 0.169];
+  }
 
-  return [19.214 + (y / 100) * 0.128, -99.645 + (x / 100) * 0.169] as [number, number];
+  return null;
 };
 
 const buildIcon = (category: string) =>
@@ -70,21 +86,26 @@ export default function MapaLeaflet({ destinations }: MapLeafletProps) {
           }}
         />
 
-        {destinations.map((destination) => (
-          <Marker
-            key={destination.id}
-            position={destinationCoordinates(destination)}
-            icon={buildIcon(destination.category ?? "turistico")}
-          >
-            <Popup>
-              <div className="leaflet-popup">
-                <strong>{destination.title}</strong>
-                <span>{destination.neighborhood}</span>
-                <Link href={`/destinos/${destination.slug}`}>Ver detalle</Link>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+        {destinations.map((destination) => {
+          const position = destinationCoordinates(destination);
+          if (!position) return null;
+
+          return (
+            <Marker
+              key={destination.id}
+              position={position}
+              icon={buildIcon(destination.category ?? "turistico")}
+            >
+              <Popup maxWidth={360} autoPanPadding={[24, 24]}>
+                <div className="leaflet-popup">
+                  <strong>{destination.title}</strong>
+                  <span>{destination.neighborhood}</span>
+                  <Link href={`/destinos/${destination.slug}`}>Ver detalle</Link>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
     </div>
   );

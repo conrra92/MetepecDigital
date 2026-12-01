@@ -9,6 +9,7 @@ import {
   RequestAuthError,
 } from "../../../../lib/requestAuth";
 import { isCloudinaryImageUrl, uploadDataUrlToCloudinary } from "../../../../lib/cloudinary";
+import { isInsideMetepec } from "../../../../lib/metepecBoundary";
 
 export const runtime = "nodejs";
 
@@ -80,6 +81,30 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     if (isAdmin) {
       requireAdmin(user);
+      if (body.mapLocation !== undefined) {
+        const mapLocation = body.mapLocation;
+        if (
+          !mapLocation ||
+          typeof mapLocation !== "object" ||
+          Array.isArray(mapLocation) ||
+          !("latitude" in mapLocation) ||
+          !("longitude" in mapLocation) ||
+          typeof mapLocation.latitude !== "number" ||
+          typeof mapLocation.longitude !== "number" ||
+          !isInsideMetepec(mapLocation.latitude, mapLocation.longitude)
+        ) {
+          return Response.json({ error: "Selecciona una ubicación válida dentro de Metepec." }, { status: 400 });
+        }
+
+        await destinationRef.update({
+          location: {
+            latitude: mapLocation.latitude,
+            longitude: mapLocation.longitude,
+          },
+        });
+        return Response.json({ message: "Ubicación guardada correctamente." });
+      }
+
       const ownerEmail =
         typeof body.ownerEmail === "string" ? body.ownerEmail.trim().toLowerCase() : "";
       if (!isMetepecEmail(ownerEmail)) {

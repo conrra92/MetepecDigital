@@ -16,6 +16,11 @@ export type DestinationCoordinates = {
   y: number;
 };
 
+export type DestinationLocation = {
+  latitude: number;
+  longitude: number;
+};
+
 export type DestinationItem = {
   id: string;
   slug: string;
@@ -38,10 +43,7 @@ export type DestinationItem = {
   ownerEmail?: string;
   category?: DestinationCategory;
   coordinates?: DestinationCoordinates;
-  location?: {
-    latitude: number;
-    longitude: number;
-  };
+  location?: DestinationLocation;
 };
 
 export function normalizeDestinationCategory(value: string) {
@@ -165,6 +167,29 @@ export async function fetchPublishedBusinessDestinations() {
 
   const result = (await response.json()) as { businesses: DestinationItem[] };
   return result.businesses;
+}
+
+export async function fetchDestinationLocationOverrides() {
+  const response = await fetch("/api/destination-locations", { cache: "no-store" });
+
+  if (!response.ok) {
+    throw new Error("No se pudieron cargar las ubicaciones de los destinos.");
+  }
+
+  const result = (await response.json()) as {
+    locations?: Record<string, DestinationLocation>;
+  };
+  return result.locations ?? {};
+}
+
+export function applyDestinationLocationOverrides(
+  destinations: DestinationItem[],
+  overrides: Record<string, DestinationLocation>,
+) {
+  return destinations.map((destination) => {
+    const location = overrides[destination.slug];
+    return location ? { ...destination, location } : destination;
+  });
 }
 
 export const defaultBusinessDestinations: DestinationItem[] = [

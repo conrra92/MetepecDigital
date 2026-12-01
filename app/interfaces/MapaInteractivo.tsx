@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import MapaClient from "./MapaClient";
 import {
+  applyDestinationLocationOverrides,
   defaultBusinessDestinations,
+  fetchDestinationLocationOverrides,
   fetchPublishedBusinessDestinations,
   filterHiddenDestinations,
   matchesDestinationCategories,
@@ -48,14 +50,20 @@ export default function MapaInteractivo() {
   useEffect(() => {
     let active = true;
     const syncDestinations = () => {
-      fetchPublishedBusinessDestinations()
-        .then((published) => {
+      Promise.all([
+        fetchPublishedBusinessDestinations(),
+        fetchDestinationLocationOverrides(),
+      ])
+        .then(([published, locationOverrides]) => {
           if (active) {
             setDestinations(
               filterHiddenDestinations(
-                mergeDestinations(
-                  mergeDestinations(defaultBusinessDestinations, published),
-                  readStoredBusinessDestinations(),
+                applyDestinationLocationOverrides(
+                  mergeDestinations(
+                    mergeDestinations(defaultBusinessDestinations, published),
+                    readStoredBusinessDestinations(),
+                  ),
+                  locationOverrides,
                 ),
               ),
             );
@@ -182,7 +190,12 @@ export default function MapaInteractivo() {
                   </span>
                   <span className="map-list-copy">
                     <strong>{destination.title}</strong>
-                    <small>{destination.neighborhood}</small>
+                    <small>
+                      {destination.neighborhood}
+                      {!destination.location
+                        ? " · Ubicación exacta no especificada"
+                        : ""}
+                    </small>
                   </span>
                 </Link>
               );
