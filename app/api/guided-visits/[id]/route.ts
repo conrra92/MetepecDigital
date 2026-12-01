@@ -66,3 +66,42 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return getRequestErrorResponse(error);
   }
 }
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  try {
+    const user = await getVerifiedUser(request);
+    const { id } = await context.params;
+    if (!/^[a-f0-9]{64}$/.test(id)) {
+      return Response.json({ error: "La solicitud de viaje no es válida." }, { status: 400 });
+    }
+
+    const visitRef = getFirebaseAdminFirestore()
+      .collection(GUIDED_VISITS_COLLECTION)
+      .doc(id);
+    await getFirebaseAdminFirestore().runTransaction(async (transaction) => {
+      const visitSnapshot = await transaction.get(visitRef);
+      if (!visitSnapshot.exists) {
+        throw new RequestAuthError("No se encontró la solicitud de viaje.", 404);
+      }
+
+      const requesterUid = visitSnapshot.get("requesterUid");
+      const requesterEmail = visitSnapshot.get("requesterEmail");
+      const ownsVisit = requesterUid
+        ? requesterUid === user.uid
+        : typeof requesterEmail === "string" &&
+          requesterEmail.trim().toLowerCase() === user.email?.trim().toLowerCase();
+      if (!ownsVisit) {
+        throw new RequestAuthError("No tienes permiso para cancelar este viaje.", 403);
+      }
+      if (visitSnapshot.get("status") !== "pending") {
+        throw new RequestAuthError("Solo se pueden cancelar viajes pendientes.", 409);
+      }
+
+      transaction.delete(visitRef);
+    });
+
+    return Response.json({ message: "El viaje fue cancelado." });
+  } catch (error) {
+    return getRequestErrorResponse(error);
+  }
+}

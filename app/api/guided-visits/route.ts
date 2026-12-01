@@ -28,9 +28,13 @@ export async function GET(request: NextRequest) {
     if (user.guide === true) {
       requireGuide(user);
       const requestedStatus = request.nextUrl.searchParams.get("status");
+      const today = new Date().toISOString().slice(0, 10);
       const snapshot = await collection.get();
       documents = snapshot.docs.filter((document) => {
         const data = document.data();
+        if (typeof data.date !== "string" || data.date < today) {
+          return false;
+        }
         if (requestedStatus === "accepted") {
           return data.status === "accepted" && data.acceptedBy?.uid === user.uid;
         }

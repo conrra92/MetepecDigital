@@ -43,6 +43,27 @@ export default function GuideDashboard() {
 
   useEffect(() => {
     let active = true;
+    const syncRequests = () => {
+      fetchWithFirebaseAuth("/api/guided-visits", { cache: "no-store" })
+        .then((response) =>
+          readApiResponse<{ requests: GuidedVisitRequest[] }>(
+            response,
+            "No se pudieron actualizar las solicitudes",
+          ),
+        )
+        .then((visitList) => {
+          if (active) {
+            setRequests(visitList.requests);
+            setError("");
+          }
+        })
+        .catch((cause: unknown) => {
+          if (active) {
+            setError(cause instanceof Error ? cause.message : "No se pudieron actualizar las solicitudes.");
+          }
+        });
+    };
+
     Promise.all([
       fetchWithFirebaseAuth("/api/guides/me", { cache: "no-store" }),
       fetchWithFirebaseAuth("/api/guided-visits", { cache: "no-store" }),
@@ -67,8 +88,13 @@ export default function GuideDashboard() {
         if (active) setIsLoading(false);
       });
 
+    const refreshInterval = window.setInterval(syncRequests, 15000);
+    window.addEventListener("focus", syncRequests);
+
     return () => {
       active = false;
+      window.clearInterval(refreshInterval);
+      window.removeEventListener("focus", syncRequests);
     };
   }, []);
 

@@ -26,6 +26,7 @@ export default function TouristTrips() {
   const [trips, setTrips] = useState<GuidedVisitRequest[]>([]);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [cancellingTripId, setCancellingTripId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -51,6 +52,28 @@ export default function TouristTrips() {
       active = false;
     };
   }, []);
+
+  const handleCancelTrip = async (trip: GuidedVisitRequest) => {
+    if (!window.confirm(`¿Cancelar el viaje a ${trip.destinationTitle}?`)) {
+      return;
+    }
+
+    setCancellingTripId(trip.id);
+    setError("");
+    try {
+      const response = await fetchWithFirebaseAuth(`/api/guided-visits/${trip.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        throw new Error(await getApiError(response));
+      }
+      setTrips((current) => current.filter((item) => item.id !== trip.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo cancelar el viaje.");
+    } finally {
+      setCancellingTripId("");
+    }
+  };
 
   const sections = useMemo<TripSection[]>(() => {
     const today = getLocalDate();
@@ -129,9 +152,21 @@ export default function TouristTrips() {
                         <a href={`mailto:${trip.acceptedBy.email}`}>{trip.acceptedBy.email}</a>
                       </div>
                     ) : null}
-                    <Link className="tourist-trip-destination" href={`/destinos/${trip.destinationSlug}`}>
-                      Ver destino
-                    </Link>
+                    <div className="tourist-trip-actions">
+                      <Link className="tourist-trip-destination" href={`/destinos/${trip.destinationSlug}`}>
+                        Ver destino
+                      </Link>
+                      {section.id === "pending" && trip.status === "pending" ? (
+                        <button
+                          className="tourist-trip-cancel"
+                          type="button"
+                          disabled={cancellingTripId !== ""}
+                          onClick={() => void handleCancelTrip(trip)}
+                        >
+                          {cancellingTripId === trip.id ? "Cancelando..." : "Cancelar viaje"}
+                        </button>
+                      ) : null}
+                    </div>
                   </article>
                 ))}
               </div>
