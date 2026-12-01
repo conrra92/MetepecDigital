@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import AppHeader from "./AppHeader";
 import {
-  ADMIN_SESSION_EMAIL,
   destinationCategories,
   isAdminEmail,
 } from "./adminData";
@@ -257,7 +256,7 @@ export default function AdminDestinationPanel() {
         <AppHeader active="inicio" />
         <section className="admin-guard-card">
           <h1>Acceso restringido</h1>
-          <p>Esta zona solo está disponible para <strong>{ADMIN_SESSION_EMAIL}</strong>.</p>
+          <p>Esta zona solo está disponible para cuentas <strong>terminadas en @admin.com</strong>.</p>
           <Link href="/login" className="admin-back-link">Volver a iniciar sesión</Link>
         </section>
       </main>

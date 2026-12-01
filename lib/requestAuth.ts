@@ -1,7 +1,7 @@
 import type { DecodedIdToken } from "firebase-admin/auth";
 import type { NextRequest } from "next/server";
 import { getFirebaseAdminAuth } from "./firebaseAdmin";
-import { ADMIN_EMAIL, isMetepecEmail } from "./businessApplications";
+import { isAdminEmail, isMetepecEmail } from "./businessApplications";
 
 export class RequestAuthError extends Error {
   constructor(
@@ -24,7 +24,7 @@ export async function getVerifiedUser(request: NextRequest): Promise<DecodedIdTo
   try {
     const user = await auth.verifyIdToken(token);
 
-    const isAdminAccount = user.email?.trim().toLowerCase() === ADMIN_EMAIL;
+    const isAdminAccount = isAdminEmail(user.email);
     if (
       !user.email ||
       (!user.email_verified && !isAdminAccount && !isMetepecEmail(user.email) && user.guide !== true)
@@ -43,7 +43,7 @@ export async function getVerifiedUser(request: NextRequest): Promise<DecodedIdTo
 }
 
 export function requireAdmin(user: DecodedIdToken) {
-  if (user.email?.trim().toLowerCase() !== ADMIN_EMAIL) {
+  if (!isAdminEmail(user.email)) {
     throw new RequestAuthError("Esta acción está reservada para administración.", 403);
   }
 }

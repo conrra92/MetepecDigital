@@ -38,7 +38,7 @@ en Vercel.
 Las altas realizadas desde el panel de destinos se guardan en Firestore y cada
 cuenta institucional se asigna a un único destino; el administrador puede cambiar
 la asignación desde la lista de destinos dados de alta.
-El administrador inicia sesión con la cuenta Firebase `admin@admin.com`.
+Los administradores inician sesión con cuentas Firebase cuyo correo termine en `@admin.com`.
 La respuesta se muestra en el portal del solicitante; no se envía un correo
 automático.
 

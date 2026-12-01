@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import {
   BUSINESS_APPLICATIONS_COLLECTION,
   businessCategories,
+  isAdminEmail,
   type BusinessApplication,
 } from "../../../lib/businessApplications";
 import { getFirebaseAdminFirestore } from "../../../lib/firebaseAdmin";
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
     const user = await getVerifiedUser(request);
     const firestore = getFirebaseAdminFirestore();
     const collection = firestore.collection(BUSINESS_APPLICATIONS_COLLECTION);
-    const isAdmin = user.email?.trim().toLowerCase() === "admin@admin.com";
+    const isAdmin = isAdminEmail(user.email);
     if (isAdmin) {
       requireAdmin(user);
     }

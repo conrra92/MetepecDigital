@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { ADMIN_EMAIL, APPROVED_BUSINESSES_COLLECTION, isMetepecEmail } from "../../../../lib/businessApplications";
+import { APPROVED_BUSINESSES_COLLECTION, isAdminEmail, isMetepecEmail } from "../../../../lib/businessApplications";
 import { getFirebaseAdminAuth, getFirebaseAdminFirestore } from "../../../../lib/firebaseAdmin";
 import {
   getRequestErrorResponse,
@@ -51,7 +51,7 @@ function isValidDestinationPhoto(photo: unknown): photo is string {
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const user = await getVerifiedUser(request);
-    const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL;
+    const isAdmin = isAdminEmail(user.email);
     if (!isAdmin) {
       requireDestinationOwner(user);
     }

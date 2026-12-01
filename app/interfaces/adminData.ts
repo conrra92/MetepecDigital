@@ -1,6 +1,7 @@
 import type { DestinationItem } from "./destinosData";
 
 export const ADMIN_SESSION_EMAIL = "admin@admin.com";
+export const ADMIN_SESSION_EMAIL_DOMAIN = "@admin.com";
 
 export const destinationCategories = [
   { label: "Artesanias", value: "artesanias" },
@@ -17,7 +18,7 @@ export type AdminDestinationInput = {
 };
 
 export function isAdminEmail(email: string) {
-  return email.trim().toLowerCase() === ADMIN_SESSION_EMAIL;
+  return email.trim().toLowerCase().endsWith(ADMIN_SESSION_EMAIL_DOMAIN);
 }
 
 export function isGmailEmail(email: string) {

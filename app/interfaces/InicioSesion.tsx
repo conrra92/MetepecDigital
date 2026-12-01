@@ -43,7 +43,7 @@ export default function InicioSesion() {
         !isGmailEmail(signedInEmail)
       ) {
         await signOut(getFirebaseAuth());
-        window.alert("Inicia sesión con una cuenta @gmail.com, una cuenta institucional @metepec.mx o una cuenta registrada como guía.");
+        window.alert("Inicia sesión con una cuenta @gmail.com, una cuenta @admin.com, una cuenta institucional @metepec.mx o una cuenta registrada como guía.");
         return;
       }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AppHeader from "./AppHeader";
-import { ADMIN_SESSION_EMAIL, isAdminEmail } from "./adminData";
+import { isAdminEmail } from "./adminData";
 import { fetchWithFirebaseAuth } from "../../lib/firebaseClient";
 import {
   isMetepecEmail,
@@ -174,7 +174,7 @@ export default function AdminPanel() {
         <AppHeader active="inicio" />
         <section className="admin-guard-card">
           <h1>Acceso restringido</h1>
-          <p>Esta zona solo está disponible para <strong>{ADMIN_SESSION_EMAIL}</strong>.</p>
+          <p>Esta zona solo está disponible para cuentas <strong>terminadas en @admin.com</strong>.</p>
           <Link href="/login" className="admin-back-link">
             Volver a iniciar sesión
           </Link>
